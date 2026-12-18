@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hawli-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hawli_db}
+      POSTGRES_USER: ${POSTGRES_USER:-hawli}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hawli_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - hawli_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hawli} -d ${POSTGRES_DB:-hawli_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: hawli-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-hawli}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-hawli_dev_password}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - hawli_rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: pgsty/minio:latest
+    container_name: hawli-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-hawli_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-hawli_minio_password}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - hawli_minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: pgsty/minio:latest
+    container_name: hawli-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-hawli_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-hawli_minio_password}
+      MINIO_PUBLIC_BUCKET: ${MINIO_PUBLIC_BUCKET:-hawli-media-public}
+      MINIO_PRIVATE_BUCKET: ${MINIO_PRIVATE_BUCKET:-hawli-charity-docs}
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set hawli http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD};
+      mc mb -p hawli/$${MINIO_PUBLIC_BUCKET} || true;
+      mc anonymous set download hawli/$${MINIO_PUBLIC_BUCKET};
+      mc mb -p hawli/$${MINIO_PRIVATE_BUCKET} || true;
+      mc anonymous set none hawli/$${MINIO_PRIVATE_BUCKET};
+      exit 0;
+      "
+
+volumes:
+  hawli_pgdata:
+  hawli_rabbitmq_data:
+  hawli_minio_data:

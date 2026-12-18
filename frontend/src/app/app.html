@@ -1,0 +1,40 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" routerLink="/explore">Hawli</a>
+
+    <nav class="nav-links">
+      <a routerLink="/explore" routerLinkActive="active">Explore</a>
+      @if (auth.isAuthenticated()) {
+        @if (auth.isIndividual()) {
+          <a routerLink="/following" routerLinkActive="active">Following</a>
+        }
+        <a routerLink="/create-campaign" routerLinkActive="active">Start Campaign</a>
+        <a routerLink="/notifications" routerLinkActive="active" class="nav-notif-link">
+          Notifications
+          @if (notifications.unreadCount() > 0) {
+            <span class="notif-badge" aria-label="Unread notifications">
+              {{ notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount() }}
+            </span>
+          }
+        </a>
+        @if (auth.isAdmin()) {
+          <a routerLink="/admin" routerLinkActive="active">Admin</a>
+        }
+      }
+    </nav>
+
+    <div class="nav-auth">
+      @if (auth.isAuthenticated()) {
+        <a class="btn btn-secondary" routerLink="/profile">{{ auth.currentUser()?.fullName }}</a>
+        <button class="btn btn-ghost" type="button" (click)="auth.logout()">Sign Out</button>
+      } @else {
+        <a class="btn btn-ghost" routerLink="/auth/login">Sign In</a>
+        <a class="btn btn-primary" routerLink="/auth/register">Join Hawli</a>
+      }
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <router-outlet />
+</main>

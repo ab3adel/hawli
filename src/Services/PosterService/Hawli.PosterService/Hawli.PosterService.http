@@ -1,0 +1,6 @@
+@Hawli.PosterService_HostAddress = http://localhost:5017
+
+GET {{Hawli.PosterService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,6 @@
+@Hawli.ApiGateway_HostAddress = http://localhost:5042
+
+GET {{Hawli.ApiGateway_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

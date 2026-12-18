@@ -1,0 +1,6 @@
+@Hawli.AdminService_HostAddress = http://localhost:5270
+
+GET {{Hawli.AdminService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
